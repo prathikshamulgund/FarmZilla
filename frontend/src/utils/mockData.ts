@@ -140,7 +140,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Delhi',
     price: 2200,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'up',
     percentChange: 2.5
   },
@@ -150,7 +150,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Mumbai',
     price: 2350,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'up',
     percentChange: 1.8
   },
@@ -160,7 +160,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Chennai',
     price: 2100,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'down',
     percentChange: -0.5
   },
@@ -170,7 +170,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Delhi',
     price: 2400,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'stable',
     percentChange: 0
   },
@@ -180,7 +180,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Mumbai',
     price: 2500,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'up',
     percentChange: 1.2
   },
@@ -190,7 +190,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Delhi',
     price: 4500,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'down',
     percentChange: -3.2
   },
@@ -200,7 +200,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Mumbai',
     price: 4800,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'down',
     percentChange: -2.5
   },
@@ -210,7 +210,7 @@ export const mockMarketPrices: MarketPrice[] = [
     location: 'Delhi',
     price: 2800,
     unit: 'quintal',
-    date: new Date('2025-05-16'),
+    date: new Date('2025-09-27'),
     trend: 'up',
     percentChange: 5.2
   },

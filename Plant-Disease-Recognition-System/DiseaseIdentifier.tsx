@@ -1,5 +1,4 @@
 import React, { useState, ChangeEvent, FormEvent } from 'react';
-import Image from 'next/image';
 import axios from 'axios';
 
 interface PredictionResult {
@@ -8,136 +7,100 @@ interface PredictionResult {
   cure: string;
 }
 
-interface UploadResponse {
-  result: boolean;
-  imagePath: string;
-  prediction: PredictionResult;
-}
-
 const DiseaseIdentifier: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
       setFile(selectedFile);
       setPreview(URL.createObjectURL(selectedFile));
+      setPrediction(null); // clear previous prediction
+      setError(null);
     }
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!file) return;
+    if (!file) {
+      setError('Please select a file first.');
+      return;
+    }
 
     setIsLoading(true);
+    setError(null);
+
     const formData = new FormData();
-    formData.append('img', file);
+    formData.append('file', file); // <-- match your Flask code, key should be 'file'
 
     try {
-      const response = await axios.post<UploadResponse>('/api/upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+      const response = await axios.post('http://127.0.0.1:8000/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
 
-      if (response.data.result) {
+      if (response.data.prediction) {
         setPrediction(response.data.prediction);
+      } else if (response.data.error) {
+        setError(response.data.error);
       }
-    } catch (error) {
-      console.error('Error uploading image:', error);
+    } catch (err: any) {
+      console.error('Error uploading image:', err);
+      setError('Upload failed. Make sure Flask server is running on port 5000.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <nav className="bg-gray-900 text-white p-4">
-        <div className="container mx-auto">
-          <a 
-            href="http://localhost:5173/disease" 
-            className="inline-block px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+    <div className="min-h-screen bg-green-50 p-8">
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-4xl font-bold text-center mb-8">
+          Plant Disease Recognition
+        </h1>
+
+        <form onSubmit={handleSubmit} className="text-center space-y-4">
+          <input type="file" accept="image/*" onChange={handleFileChange} />
+          {preview && (
+            <img
+              src={preview}
+              alt="Preview"
+              className="mx-auto my-4 w-64 h-64 object-cover rounded-lg border"
+            />
+          )}
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition"
           >
-            Back
-          </a>
-        </div>
-      </nav>
+            {isLoading ? 'Uploading...' : 'Predict Disease'}
+          </button>
+        </form>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl font-bold text-center mb-12">
-            Plant Disease Recognition
-          </h1>
+        {error && <p className="text-red-600 mt-4 text-center">{error}</p>}
 
-          <div className="bg-white rounded-lg shadow-lg p-8">
-            <form onSubmit={handleSubmit} className="space-y-8">
-              <div className="space-y-6">
-                <div className="flex flex-col items-center">
-                  <label className="w-full max-w-md">
-                    <input
-                      type="file"
-                      accept="image/png, image/jpeg"
-                      onChange={handleFileChange}
-                      className="hidden"
-                      required
-                    />
-                    <div className="cursor-pointer text-center p-6 border-2 border-dashed border-green-500 rounded-lg hover:border-green-600 transition-colors">
-                      <div className="text-lg font-medium text-gray-700 mb-2">Upload Image</div>
-                      <div className="text-sm text-gray-500">Click to select or drag and drop</div>
-                    </div>
-                  </label>
-
-                  <button
-                    type="submit"
-                    disabled={!file || isLoading}
-                    className={`mt-6 px-8 py-3 text-lg font-medium rounded-md text-white transition-colors
-                      ${
-                        !file || isLoading
-                          ? 'bg-gray-400 cursor-not-allowed'
-                          : 'bg-green-600 hover:bg-green-700'
-                      }`}
-                  >
-                    {isLoading ? 'Processing...' : 'Analyze Image'}
-                  </button>
-                </div>
-              </div>
-            </form>
-
-            {preview && prediction && (
-              <div className="mt-12">
-                <div className="grid md:grid-cols-2 gap-8">
-                  <div className="relative h-80 rounded-lg overflow-hidden shadow-lg">
-                    <Image
-                      src={preview}
-                      alt="Uploaded plant"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="bg-gray-50 p-6 rounded-lg shadow-lg">
-                    <h3 className="text-2xl font-semibold mb-4">{prediction.name}</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="text-lg font-medium text-gray-700 mb-2">Cause:</h4>
-                        <p className="text-gray-600">{prediction.cause}</p>
-                      </div>
-                      <div>
-                        <h4 className="text-lg font-medium text-gray-700 mb-2">Cure:</h4>
-                        <p className="text-gray-600">{prediction.cure}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+        {prediction && (
+          <div className="mt-8 bg-white p-6 rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold mb-2 text-green-700">
+              Prediction Result
+            </h2>
+            <p>
+              <strong>Disease:</strong> {prediction.name}
+            </p>
+            <p>
+              <strong>Cause:</strong> {prediction.cause}
+            </p>
+            <p>
+              <strong>Cure:</strong> {prediction.cure}
+            </p>
           </div>
-        </div>
-      </main>
+        )}
+      </div>
     </div>
   );
 };
 
-export default DiseaseIdentifier; 
+export default DiseaseIdentifier;

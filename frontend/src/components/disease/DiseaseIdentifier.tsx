@@ -1,6 +1,5 @@
 import React, { useState, ChangeEvent, FormEvent } from 'react';
 import axios from 'axios';
-import { Link } from 'react-router-dom';
 
 interface PredictionResult {
   name: string;
@@ -8,46 +7,49 @@ interface PredictionResult {
   cure: string;
 }
 
-interface UploadResponse {
-  result: boolean;
-  imagePath: string;
-  prediction: PredictionResult;
-}
-
 const DiseaseIdentifier: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
       setFile(selectedFile);
       setPreview(URL.createObjectURL(selectedFile));
+      setPrediction(null); // clear previous prediction
+      setError(null);
     }
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!file) return;
+    if (!file) {
+      setError('Please select a file first.');
+      return;
+    }
 
     setIsLoading(true);
+    setError(null);
+
     const formData = new FormData();
-    formData.append('img', file);
+    formData.append('file', file); // <-- match your Flask code, key should be 'file'
 
     try {
-      const response = await axios.post<UploadResponse>('/upload/', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+      const response = await axios.post('http://127.0.0.1:5000/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
 
-      if (response.data.result) {
+      if (response.data.prediction) {
         setPrediction(response.data.prediction);
+      } else if (response.data.error) {
+        setError(response.data.error);
       }
-    } catch (error) {
-      console.error('Error uploading image:', error);
+    } catch (err: any) {
+      console.error('Error uploading image:', err);
+      setError('Upload failed. Make sure Flask server is running on port 5000.');
     } finally {
       setIsLoading(false);
     }
@@ -55,49 +57,49 @@ const DiseaseIdentifier: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-green-50 p-8">
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl font-bold text-center mb-8">
-            Plant Disease Recognition
-          </h1>
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-4xl font-bold text-center mb-8">
+          Plant Disease Recognition
+        </h1>
 
-          <div className="container mx-auto text-center">
-            <a 
-              href="http://127.0.0.1:8000/upload/"
-              className="inline-block"
-            >
-              <div className="bg-white p-8 rounded-lg shadow-lg hover:shadow-xl transition-all hover:scale-105 w-64">
-                <svg 
-                  xmlns="http://www.w3.org/2000/svg" 
-                  className="mx-auto" 
-                  width="120" 
-                  height="120" 
-                  viewBox="0 0 24 24" 
-                  fill="none" 
-                  stroke="#22c55e" 
-                  strokeWidth="2" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
+        <form onSubmit={handleSubmit} className="text-center space-y-4">
+          <input type="file" accept="image/*" onChange={handleFileChange} />
+          {preview && (
+            <img
+              src={preview}
+              alt="Preview"
+              className="mx-auto my-4 w-64 h-64 object-cover rounded-lg border"
+            />
+          )}
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition"
+          >
+            {isLoading ? 'Uploading...' : 'Predict Disease'}
+          </button>
+        </form>
 
-                <p className="mt-4 text-xl font-semibold text-green-600">
-                  Upload Plant Photo
-                </p>
-              </div>
-            </a>
+        {error && <p className="text-red-600 mt-4 text-center">{error}</p>}
+
+        {prediction && (
+          <div className="mt-8 bg-white p-6 rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold mb-2 text-green-700">
+              Prediction Result
+            </h2>
+            <p>
+              <strong>Disease:</strong> {prediction.name}
+            </p>
+            <p>
+              <strong>Cause:</strong> {prediction.cause}
+            </p>
+            <p>
+              <strong>Cure:</strong> {prediction.cure}
+            </p>
           </div>
-
-         
-          
-          </div>
-          </main>
-        </div>
-      
-   
+        )}
+      </div>
+    </div>
   );
 };
 

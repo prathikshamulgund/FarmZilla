@@ -22,11 +22,12 @@ mongoose.connect(MONGODB_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true,
 }).then(() => {
-  console.log('Connected to MongoDB');
+  console.log('✅ Connected to MongoDB');
 }).catch((err) => {
-  console.error('MongoDB connection error:', err);
+  console.error('❌ MongoDB connection error:', err);
 });
 
+// Fix schema to accept fertilizer as an object
 const FertilizerSchema = new mongoose.Schema({
   cropType: String,
   soilType: String,
@@ -34,7 +35,12 @@ const FertilizerSchema = new mongoose.Schema({
     low: { N: Number, P: Number, K: Number },
     high: { N: Number, P: Number, K: Number }
   },
-  fertilizer: String
+  fertilizer: {
+    name: String,
+    quantity: Number,
+    method: String,
+    precautions: String
+  }
 });
 
 const Fertilizer = mongoose.model('Fertilizer', FertilizerSchema, 'fertilizers');
@@ -43,8 +49,13 @@ const Fertilizer = mongoose.model('Fertilizer', FertilizerSchema, 'fertilizers')
 const fertilizerData = JSON.parse(fs.readFileSync(path.join(__dirname, 'fertilizer_data.json')));
 
 const loadDataIntoDB = async () => {
-  await Fertilizer.deleteMany({});
-  await Fertilizer.insertMany(fertilizerData);
+  try {
+    await Fertilizer.deleteMany({});
+    await Fertilizer.insertMany(fertilizerData);
+    console.log('✅ Fertilizer data loaded into DB');
+  } catch (err) {
+    console.error('❌ Error loading data into DB:', err);
+  }
 };
 
 loadDataIntoDB();
@@ -65,17 +76,24 @@ app.post('/api/recommend-fertilizer', async (req, res) => {
     });
 
     if (recommendations.length === 0) {
-      return res.json({ fertilizer: 'General Fertilizer Recommendation (Adjust NPK levels)' });
+      return res.json({
+        fertilizer: {
+          name: "General Fertilizer Recommendation",
+          quantity: "",
+          method: "",
+          precautions: "Adjust NPK levels based on soil test"
+        }
+      });
     }
 
     res.json({ fertilizer: recommendations[0].fertilizer });
   } catch (err) {
-    console.error(err);
+    console.error('❌ Error fetching recommendation:', err);
     res.status(500).json({ error: 'Failed to fetch recommendations' });
   }
 });
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });

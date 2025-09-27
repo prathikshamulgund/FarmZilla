@@ -17,7 +17,7 @@ const Navbar = () => {
   const navItems = [
     { name: 'Home', path: '/' },
     { name: 'Chatbot', path: '/chatbot' },
-    { name: 'Disease Identification', path: 'http://127.0.0.1:8000/upload/' },
+    { name: 'Disease Identification', path: 'http://127.0.0.1:5000' },
     { name: 'Fertilizer Advisor', path: '/fertilizer' },
     { name: 'Loan Information', path: '/loans' },
     { name: 'Market Prices', path: '/market-prices' },
